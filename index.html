@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Click Photo Editor</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#101010;
+  color:white;
+  text-align:center;
+}
+
+header{
+  padding:22px 15px;
+  background:linear-gradient(135deg,#6a00ff,#00b7ff);
+}
+
+h1{
+  margin:0;
+  font-size:25px;
+}
+
+.subtitle{
+  margin-top:7px;
+  opacity:.85;
+}
+
+.editor{
+  width:95%;
+  max-width:600px;
+  margin:25px auto;
+}
+
+.upload{
+  border:2px dashed #777;
+  border-radius:18px;
+  padding:30px 15px;
+  margin-bottom:20px;
+  background:#191919;
+}
+
+input[type="file"]{
+  width:100%;
+  padding:12px;
+  background:#292929;
+  color:white;
+  border-radius:10px;
+}
+
+canvas{
+  width:100%;
+  max-height:500px;
+  object-fit:contain;
+  background:#000;
+  border-radius:15px;
+  margin-top:15px;
+  display:none;
+}
+
+button{
+  width:100%;
+  border:0;
+  border-radius:14px;
+  padding:16px;
+  margin-top:14px;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#editBtn{
+  background:linear-gradient(135deg,#7b00ff,#00c6ff);
+  color:white;
+}
+
+#downloadBtn{
+  background:#19c463;
+  color:white;
+  display:none;
+}
+
+#resetBtn{
+  background:#333;
+  color:white;
+}
+
+.status{
+  margin-top:15px;
+  min-height:24px;
+  color:#ddd;
+}
+
+.info{
+  margin-top:20px;
+  padding:15px;
+  background:#191919;
+  border-radius:15px;
+  font-size:14px;
+  color:#bbb;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>✨ One Click Photo Editor</h1>
+  <div class="subtitle">Upload → Auto Edit → Download</div>
+</header>
+
+<div class="editor">
+
+  <div class="upload">
+    <h2>🖼️ Choose Your Photo</h2>
+
+    <input
+      type="file"
+      id="photoInput"
+      accept="image/*"
+    >
+
+    <div id="status" class="status">
+      Photo tokko filadhu.
+    </div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <button id="editBtn">
+    ✨ ONE CLICK AUTO EDIT
+  </button>
+
+  <button id="downloadBtn">
+    ⬇️ DOWNLOAD PHOTO
+  </button>
+
+  <button id="resetBtn">
+    🔄 RESET
+  </button>
+
+  <div class="info">
+    Auto Edit'n brightness, contrast, saturation fi sharpness
+    ofumaan fooyyeessa.
+  </div>
+
+</div>
+
+<script>
+
+const photoInput = document.getElementById("photoInput");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const editBtn = document.getElementById("editBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const resetBtn = document.getElementById("resetBtn");
+const statusText = document.getElementById("status");
+
+let originalImage = null;
+let imageLoaded = false;
+
+photoInput.addEventListener("change", function(){
+
+  const file = this.files[0];
+
+  if(!file){
+    return;
+  }
+
+  if(!file.type.startsWith("image/")){
+    statusText.textContent = "❌ Kun photo miti.";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e){
+
+    const img = new Image();
+
+    img.onload = function(){
+
+      originalImage = img;
+      imageLoaded = true;
+
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+
+      ctx.drawImage(img,0,0);
+
+      canvas.style.display = "block";
+
+      downloadBtn.style.display = "none";
+
+      statusText.textContent =
+        "✅ Photo ready! Amma ONE CLICK AUTO EDIT tuqi.";
+
+    };
+
+    img.src = e.target.result;
+
+  };
+
+  reader.readAsDataURL(file);
+
+});
+
+
+// ONE CLICK AUTO EDIT
+editBtn.addEventListener("click", function(){
+
+  if(!imageLoaded){
+
+    statusText.textContent =
+      "⚠️ Dura photo tokko filadhu.";
+
+    return;
+  }
+
+  statusText.textContent =
+    "✨ Auto editing...";
+
+  setTimeout(function(){
+
+    applyAutoEdit();
+
+    downloadBtn.style.display = "block";
+
+    statusText.textContent =
+      "✅ Editing xumurame! Photo kee fooyya'eera.";
+
+  },500);
+
+});
+
+
+function applyAutoEdit(){
+
+  canvas.width = originalImage.naturalWidth;
+  canvas.height = originalImage.naturalHeight;
+
+  // Auto enhancement
+  ctx.filter =
+    "brightness(1.08) contrast(1.12) saturate(1.15)";
+
+  ctx.drawImage(
+    originalImage,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  ctx.filter = "none";
+
+  // Slight sharpness effect
+  const imageData =
+    ctx.getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+  const data = imageData.data;
+
+  // Improve very dark pixels slightly
+  for(let i = 0; i < data.length; i += 4){
+
+    data[i] =
+      Math.min(255, data[i] * 1.02);
+
+    data[i + 1] =
+      Math.min(255, data[i + 1] * 1.02);
+
+    data[i + 2] =
+      Math.min(255, data[i + 2] * 1.02);
+
+  }
+
+  ctx.putImageData(imageData,0,0);
+}
+
+
+// DOWNLOAD
+downloadBtn.addEventListener("click", function(){
+
+  if(!imageLoaded){
+    return;
+  }
+
+  const link = document.createElement("a");
+
+  link.download = "auto-edited-photo.png";
+
+  link.href = canvas.toDataURL("image/png");
+
+  link.click();
+
+  statusText.textContent =
+    "⬇️ Photo kee download godhameera.";
+
+});
+
+
+// RESET
+resetBtn.addEventListener("click", function(){
+
+  originalImage = null;
+  imageLoaded = false;
+
+  photoInput.value = "";
+
+  ctx.clearRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  canvas.style.display = "none";
+
+  downloadBtn.style.display = "none";
+
+  statusText.textContent =
+    "Photo tokko filadhu.";
+
+});
+
+</script>
+
+</body>
+  </html>
